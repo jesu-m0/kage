@@ -1,0 +1,105 @@
+/* ==========================================================================
+   Kage — Color tokens
+   Dark-first. Base palette from the brand brief, with derived neutral ramp
+   and accent tints for elevation, hover/pressed and subtle fills.
+   ========================================================================== */
+
+:root {
+  /* --- Brand base palette (from brief) ------------------------------------ */
+  --kage-ink:        #0D0A0B; /* app background            */
+  --kage-slate:      #454955; /* surfaces, borders, muted  */
+  --kage-paper:      #F3EFF5; /* primary text on dark      */
+  --kage-green:      #72B01D; /* primary accent            */
+  --kage-green-deep: #3F7D20; /* pressed / secondary accent*/
+
+  /* --- Neutral ramp (near-black -> slate -> paper) ------------------------ */
+  --n-950: #0D0A0B; /* app bg                              */
+  --n-920: #121013; /* base elevation (bg subtle)          */
+  --n-900: #17151A; /* surface 1                           */
+  --n-860: #1E1B22; /* surface 2                           */
+  --n-820: #26232C; /* surface 3 / hover                   */
+  --n-760: #302D38; /* pressed surface                     */
+  --n-700: #3A3842; /* border subtle                       */
+  --n-620: #454955; /* border default = brand slate        */
+  --n-560: #565A66; /* border strong                       */
+  --n-460: #767A86; /* text muted / tertiary               */
+  --n-360: #9A9DA8; /* text secondary                      */
+  --n-200: #C9C7CF; /* high neutral                        */
+  --n-50:  #F3EFF5; /* paper / primary text                */
+
+  /* --- Green accent tints ------------------------------------------------- */
+  --green-300: #9FD64A; /* accent text / links on dark     */
+  --green-400: #8AC53A; /* focus ring, hover-bright        */
+  --green-500: #72B01D; /* primary accent                  */
+  --green-600: #5A951C; /* accent hover (solid)            */
+  --green-700: #3F7D20; /* accent pressed / secondary      */
+  --green-900: #1B2A12; /* accent subtle fill              */
+  --green-950: #12200C; /* accent faint fill               */
+
+  /* --- Status: danger (stream errors) ------------------------------------- */
+  --red-400:  #F0726B;
+  --red-500:  #E1574F;
+  --red-900:  #2E1614;
+
+  /* ======================================================================= */
+  /* Semantic roles                                                          */
+  /* ======================================================================= */
+
+  /* Backgrounds & surfaces
+     Dark, but never flat: surfaces carry a faint green tint and the app
+     background is a two-tone wash (warm green up top, cool slate below). */
+  --bg-app:        var(--n-950);
+  --bg-subtle:     color-mix(in srgb, var(--green-700) 5%, var(--n-920));
+  --surface-1:     color-mix(in srgb, var(--green-700) 5%, var(--n-900));
+  --surface-2:     color-mix(in srgb, var(--green-700) 6%, var(--n-860));
+  --surface-3:     color-mix(in srgb, var(--green-700) 7%, var(--n-820));
+  --surface-hover: color-mix(in srgb, var(--green-700) 8%, var(--n-820));
+  --surface-press: color-mix(in srgb, var(--green-700) 9%, var(--n-760));
+  --scrim:         rgba(13, 10, 11, 0.72);
+
+  /* A more visibly tinted panel — for hero bands, section headers, nav */
+  --surface-tint:  color-mix(in srgb, var(--green-500) 11%, var(--n-900));
+  --surface-cool:  color-mix(in srgb, var(--kage-slate) 24%, var(--n-900));
+
+  /* Gradient washes (single dark theme, but colors are blended, not flat) */
+  --bg-app-gradient:
+    radial-gradient(125% 95% at 50% -15%, color-mix(in srgb, var(--green-500) 11%, var(--n-950)), var(--n-950) 48%),
+    radial-gradient(115% 90% at 108% 118%, color-mix(in srgb, var(--kage-slate) 28%, var(--n-950)), transparent 55%);
+  --hero-gradient:
+    linear-gradient(135deg, color-mix(in srgb, var(--green-500) 16%, var(--n-900)), color-mix(in srgb, var(--kage-slate) 30%, var(--n-900)) 85%);
+  --accent-gradient:
+    linear-gradient(135deg, var(--green-400), var(--green-600));
+
+  /* Borders & dividers */
+  --border-subtle:  var(--n-700);
+  --border-default: var(--n-620);
+  --border-strong:  var(--n-560);
+
+  /* Text */
+  --text-primary:   var(--n-50);
+  --text-secondary: var(--n-360);
+  --text-muted:     var(--n-460);
+  --text-on-accent: var(--n-950);
+  --text-accent:    var(--green-300);
+
+  /* Accent (primary green) */
+  --accent:          var(--green-500);
+  --accent-hover:    var(--green-600);
+  --accent-pressed:  var(--green-700);
+  --accent-secondary:var(--green-700);
+  --accent-subtle:   var(--green-900);
+  --accent-faint:    var(--green-950);
+  --on-accent:       var(--n-950);
+
+  /* Live / on-air indicator */
+  --live:        var(--green-500);
+  --live-glow:   color-mix(in srgb, var(--green-500) 55%, transparent);
+
+  /* Focus */
+  --focus-ring:  var(--green-400);
+
+  /* Status */
+  --danger:         var(--red-500);
+  --danger-text:    var(--red-400);
+  --danger-subtle:  var(--red-900);
+}

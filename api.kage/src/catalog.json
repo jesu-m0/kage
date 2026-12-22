@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "updated_at": "2026-12-22T00:00:00Z",
+  "categories": [
+    {
+      "name": "Pruebas",
+      "items": [
+        {
+          "id": "test-1",
+          "title": "Big Buck Bunny",
+          "description": "Open movie · Blender Foundation, CC BY 3.0",
+          "sources": [{ "type": "hls", "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" }]
+        },
+        {
+          "id": "test-3",
+          "title": "Tears of Steel",
+          "description": "Open movie · Blender Foundation, CC BY 3.0",
+          "sources": [{ "type": "hls", "url": "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8" }]
+        }
+      ]
+    }
+  ]
+}

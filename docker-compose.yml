@@ -1,0 +1,97 @@
+services:
+  ui:
+    image: ghcr.io/jesu-m0/kage-ui:latest
+    build: ./ui.kage
+    container_name: kage-ui
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      - api
+
+  # Not published: the web proxies /api/* to it.
+  api:
+    image: ghcr.io/jesu-m0/kage-api:latest
+    build: ./api.kage
+    container_name: kage-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+    # Whatever is set there can't be changed in Settings any more; leave it out to use the web.
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - kage-data:/data
+      - vpn-data:/vpn-data:ro # gluetun's list of countries, for the picker
+
+  # ── Optional: Acestream (COMPOSE_PROFILES=acestream) ────────────────────────────────────────
+  # x86-64 only. Then, in Settings → Acestream: http://acestream:6878
+  acestream:
+    image: ghcr.io/martinbjeldbak/acestream-http-proxy:latest
+    container_name: kage-acestream
+    profiles: ["acestream"]
+    restart: unless-stopped
+    environment:
+      ALLOW_REMOTE_ACCESS: "yes"
+    # The engine sometimes hangs without a word and never empties its cache: the script restarts it
+    # and sweeps what nobody is watching.
+    healthcheck: &engine-healthcheck
+      test: ["CMD", "sh", "/engine-healthcheck.sh"]
+      interval: 60s
+      timeout: 15s
+      start_period: 90s
+      retries: 3
+    volumes:
+      - ./api.kage/engine-healthcheck.sh:/engine-healthcheck.sh:ro
+
+  # ── Optional: VPN (COMPOSE_PROFILES=vpn) ────────────────────────────────────────────────────
+  # gluetun, with your provider's details in vpn.env (see vpn.env.example). Then, in Settings → VPN:
+  #   HTTP proxy      http://vpn:8888
+  #   control server  http://vpn:8000, with the key you put in .env (VPN_CONTROL_API_KEY)
+  vpn:
+    image: qmcgaw/gluetun:v3.41.3
+    container_name: kage-vpn
+    profiles: ["vpn", "vpn-acestream"]
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    env_file:
+      - path: vpn.env
+        required: false
+    environment:
+      HTTPPROXY: "on"
+      HTTPPROXY_STEALTH: "on"
+      HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE: '{"auth":"apikey","apikey":"${VPN_CONTROL_API_KEY:-}"}'
+      # Kage is the one that restarts the tunnel; with both doing it, gluetun can hang
+      # (https://github.com/qdm12/gluetun/issues/3485).
+      HEALTH_RESTART_VPN: "off"
+      VPN_PORT_FORWARDING_STATUS_FILE: /gluetun/forwarded_port
+    volumes:
+      - vpn-data:/gluetun
+
+  # A second Acestream engine that can only go out through the VPN (COMPOSE_PROFILES=vpn-acestream,
+  # which includes the VPN). In Settings → VPN → Acestream engine inside the VPN: http://vpn:6878
+  # If you recreate `vpn`, recreate this one too: it lives in its network.
+  acestream-vpn:
+    image: ghcr.io/martinbjeldbak/acestream-http-proxy:latest
+    container_name: kage-acestream-vpn
+    profiles: ["vpn-acestream"]
+    restart: unless-stopped
+    network_mode: "service:vpn"
+    depends_on:
+      - vpn
+    environment:
+      ALLOW_REMOTE_ACCESS: "yes"
+    entrypoint: ["/usr/bin/catatonit", "--", "/bin/bash", "/vpn-engine-entry.sh"]
+    healthcheck: *engine-healthcheck
+    volumes:
+      - ./api.kage/engine-healthcheck.sh:/engine-healthcheck.sh:ro
+      - ./api.kage/vpn-engine-entry.sh:/vpn-engine-entry.sh:ro
+      - vpn-data:/vpn-data:ro
+
+volumes:
+  kage-data:
+  vpn-data:

@@ -1,0 +1,58 @@
+/* Modo TV — se activa cuando el script inline de layout.js detecta una TV en
+   el User-Agent (el APK de tv.kage añade "KageTV"; el resto es best-effort
+   para navegadores de TV sueltos). TODO va confinado a html[data-tv]: en
+   móvil y escritorio esta hoja no aplica nada.
+
+   El D-pad es el único puntero que tiene una TV: el foco es el cursor. Los
+   !important son deliberados — ganan a los resets `outline: none` de
+   globals.css (.kage-chip-select, inputs) y a los estilos inline de los
+   componentes. */
+
+html[data-tv] :is(a, button, input, select, textarea, [tabindex]):focus {
+  outline: 3px solid var(--accent) !important;
+  outline-offset: 3px !important;
+}
+
+/* Que el elemento enfocado nunca quede pegado al borde al hacer scroll:
+   respiro para leer el contexto y colchón contra el overscan del televisor. */
+html[data-tv] :is(a, button, [tabindex]) {
+  scroll-margin: 120px;
+}
+
+/* Tarjeta de canal (components/ds/ChannelCard.js). La tarjeta entera es un <button>
+   (= "play") y lleva DENTRO el corazón de favorito como role="button" tabindex=0.
+   Dos enfocables anidados, uno metido en el rectángulo del otro: la navegación
+   espacial del WebView elige el pequeño y la tarjeta grande no recibe el foco
+   nunca — el selector llega solo hasta el corazón. En la tele
+   el corazón se oculta (favoritos se gestionan desde el móvil, que para eso está)
+   y la tarjeta queda como único enfocable: OK abre el canal. */
+html[data-tv] .kage-card-fav {
+  display: none;
+}
+
+/* Y que la tarjeta enfocada enseñe el círculo de play que en escritorio solo
+   sale al pasar el ratón: con el mando, "esto es lo que abre OK" tiene que verse. */
+html[data-tv] button:focus .kage-card-play {
+  opacity: 1 !important;
+}
+
+/* Red de seguridad para WebViews viejos (Fire OS con Amazon WebView < Chromium 111):
+   sin color-mix() los tokens de superficie no resuelven y los paneles/bordes se
+   quedan transparentes. Valores precalculados de los mismos tokens (colors.css),
+   solo si el navegador NO entiende color-mix — donde sí, no cambia nada. */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  html[data-tv] {
+    --bg-subtle: #141514;
+    --surface-1: #191A1A;
+    --surface-2: #202122;
+    --surface-3: #28292B;
+    --surface-hover: #282A2B;
+    --surface-press: #313436;
+    --surface-tint: #21261A;
+    --surface-cool: #222128;
+    --glow-accent: 0 0 0 1px rgba(114, 176, 29, 0.3), 0 6px 24px rgba(114, 176, 29, 0.28);
+    --live-glow: rgba(114, 176, 29, 0.55);
+    --bg-app-gradient: none;
+    --hero-gradient: linear-gradient(135deg, #262E1A, #25252C 85%);
+  }
+}

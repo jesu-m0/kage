@@ -1,0 +1,20 @@
+/* ==========================================================================
+   Kage — Elevation (shadows) & blur
+   Dark UI: shadows are deep + soft; the accent gets an optional glow.
+   ========================================================================== */
+
+:root {
+  --shadow-sm:  0 1px 2px rgba(0,0,0,0.40);
+  --shadow-md:  0 4px 12px rgba(0,0,0,0.45);
+  --shadow-lg:  0 12px 32px rgba(0,0,0,0.55);
+  --shadow-xl:  0 24px 60px rgba(0,0,0,0.65);
+
+  /* Accent glow — used sparingly on the primary CTA / LIVE pulse */
+  --glow-accent: 0 0 0 1px color-mix(in srgb, var(--green-500) 30%, transparent),
+                 0 6px 24px color-mix(in srgb, var(--green-500) 28%, transparent);
+
+  /* Frosted overlays (player chrome, sticky bars) */
+  --blur-sm: blur(8px);  /* @kind other */
+  --blur-md: blur(16px); /* @kind other */
+  --blur-lg: blur(28px); /* @kind other */
+}

@@ -1,0 +1,15 @@
+/* ==========================================================================
+   Kage — Radius tokens
+   Soft, organic rounding to match the rose / curve-forward brand.
+   ========================================================================== */
+
+:root {
+  --radius-xs:   6px;
+  --radius-sm:   8px;
+  --radius-md:   12px;  /* buttons, inputs            */
+  --radius-lg:   16px;  /* cards                      */
+  --radius-xl:   20px;  /* large cards, modals        */
+  --radius-2xl:  28px;  /* hero / sheet               */
+  --radius-pill: 999px; /* badges, chips, segmented   */
+  --radius-full: 9999px;
+}

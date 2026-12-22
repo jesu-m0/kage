@@ -1,0 +1,581 @@
+/* Modo TV — la interfaz "a tres metros" que vive bajo /tv/… (app/(tv)/). Se importa
+   SOLO desde app/(tv)/layout.js y va toda confinada a .tv-root: Next puede acabar
+   sirviéndola global en navegación cliente, y así no toca al móvil ni al escritorio.
+
+   Lienzo: 960×540 px CSS. Una tele 1080p va a DPR 2, y el APK ya no escala nada
+   (Modo TV fase 1: fuera el setInitialScale del WebView). Tipos de 15 px para arriba
+   (los nombres de canal, 16), que a 2× físicos son los 30-32 px que se leen desde el
+   sofá: nada más pequeño. Márgenes de 48 px a los lados por el overscan del televisor
+   (lo que recomienda Android TV a 960×540 dp).
+
+   El foco es el cursor (lib/tvFocus.js): la tarjeta enfocada crece, se enmarca en
+   verde y su nombre se enciende. Nada de :hover aquí — una tele no tiene ratón. */
+
+.tv-root {
+  min-height: 100dvh;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.35;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tv-root .tv-page {
+  padding: 32px 48px 40px;
+}
+
+/* ── /tv: cabecera fija + raíl de secciones | filas de tarjetas ─────────────
+   La página ocupa exactamente la pantalla y NO hace scroll: lo hacen el raíl y la columna de
+   filas (.tv-home-rows), cada uno por su cuenta. Así la cabecera (y la VPN) no se va nunca.
+   Medidas pensadas para 960×540: cabecera 64 px; cada fila ~197 px → dos filas enteras y
+   ~45 px de la miniatura de la tercera; en horizontal, tres tarjetas y media. */
+.tv-root .tv-home {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 0 0 48px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.tv-root .tv-home > .tv-header,
+.tv-root .tv-home > .tv-vpn-picker,
+.tv-root .tv-home > .tv-state {
+  padding-right: 48px;
+}
+
+/* ── Cabecera: marca + chuleta de teclas + VPN, nombre de la TV y hora ──── */
+.tv-root .tv-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 34px;
+  margin-bottom: 12px;
+  flex: none;
+}
+.tv-root .tv-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  font-size: 22px;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+}
+.tv-root .tv-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tv-root .tv-hint b {
+  color: var(--text-secondary);
+  font-weight: var(--weight-semibold);
+}
+.tv-root .tv-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  flex: none;
+  margin-left: auto;
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+.tv-root .tv-linked {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.tv-root .tv-linked-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.tv-root .tv-linked-dot.on {
+  background: var(--accent);
+}
+.tv-root .tv-clock {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.tv-root .tv-home-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+/* ── Raíl de secciones (components/tv/TvRail.js) ────────────────────────── */
+.tv-root .tv-rail {
+  flex: 0 0 176px;
+  width: 176px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tv-root .tv-rail-label {
+  flex: none;
+  margin: 0 0 4px;
+  padding: 0 10px;
+  font-size: 15px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+/* La lista hace scroll sola si no caben todas (sin barra). Padding para que el marco de la
+   entrada enfocada no lo recorte el overflow. */
+.tv-root .tv-rail-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 3px 4px 20px 3px;
+  scrollbar-width: none;
+}
+.tv-root .tv-rail-list::-webkit-scrollbar { display: none; }
+.tv-root .tv-rail-item {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 1px;
+  padding: 2px 8px 2px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 15px;
+  line-height: 19px;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tv-root .tv-rail-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-root .tv-rail-count {
+  flex: none;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+/* «Estás aquí»: la fila que tiene (o tuvo la última) el foco en las tarjetas. Raya verde a la
+   izquierda + texto en blanco; se ve también con el foco en las tarjetas. */
+.tv-root .tv-rail-item[aria-current] {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+.tv-root .tv-rail-item[aria-current]::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+/* La entrada enfocada: fondo verde suave + marco por DENTRO (tv.css pone a todo botón enfocado un
+   outline por fuera con !important; aquí se mete dentro para que la lista no lo recorte). Sin glow. */
+.tv-root .tv-rail .tv-rail-item:focus {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: -2px !important;
+  background: var(--accent-subtle);
+  color: var(--text-accent);
+}
+.tv-root .tv-rail .tv-rail-item:focus .tv-rail-count {
+  color: var(--text-accent);
+}
+
+/* ── Columna de filas ───────────────────────────────────────────────────── */
+/* Ella hace el scroll vertical (scrollIntoView de tvFocus la mueve; el raíl la coloca en la vista
+   previa). Padding a la izquierda = aire para el marco de la primera tarjeta, que así no pisa el
+   raíl ni lo recorta el overflow. A la derecha llega hasta el borde: la tarjeta cortada de la
+   derecha es la que dice «hay más →». */
+.tv-root .tv-home-rows {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 10px;
+  padding: 2px 0 24px 14px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+.tv-root .tv-home-rows::-webkit-scrollbar { display: none; }
+
+.tv-root .tv-row {
+  margin-bottom: 14px;
+}
+.tv-root .tv-row-title {
+  margin: 0 0 12px;
+  font-size: 18px;
+  line-height: 22px;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+}
+.tv-root .tv-row-title small {
+  margin-left: 10px;
+  font-size: 15px;
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+/* La fila hace scroll horizontal por su cuenta; sin barra. El padding y el margen negativo dejan
+   sitio al crecimiento y al marco de la tarjeta enfocada sin que el overflow los recorte (12 px:
+   el marco sobresale ~10) y sin mover la primera tarjeta respecto al título. Solo hacia la
+   izquierda: a la derecha la fila acaba en el borde de la columna, que no debe desbordarse (un
+   desborde haría que scrollIntoView la moviera en horizontal). */
+.tv-root .tv-row-items {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 12px 14px;
+  margin: -12px 0 -12px -14px;
+  scrollbar-width: none;
+}
+.tv-root .tv-row-items::-webkit-scrollbar { display: none; }
+
+/* ── Tarjeta ────────────────────────────────────────────────────────────── */
+.tv-root .tv-card {
+  flex: 0 0 184px;
+  width: 184px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch; /* un estilo global de button pone flex-start: sin esto la meta no se recorta */
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transform: scale(1);
+  transition: transform 120ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.tv-root .tv-card-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+}
+.tv-root .tv-card-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(13, 10, 11, 0.55) 0%, rgba(13, 10, 11, 0) 45%);
+  pointer-events: none;
+}
+/* Marca de estado: «● Funciona» (comprobador de fuentes), «● Con VPN» / «● Sin VPN», «● Caído».
+   Una píldora oscura con punto de color, sin glow (Fire Stick). */
+.tv-root .tv-card-flag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 12px);
+  padding: 2px 9px 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(13, 10, 11, 0.8);
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 19px;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.tv-root .tv-card-flag i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.tv-root .tv-card-flag.via i { background: #e0a93b; }
+.tv-root .tv-card-flag.down { color: var(--danger-text); }
+.tv-root .tv-card-flag.down i { background: var(--danger-text); }
+.tv-root .tv-card-name {
+  margin-top: 6px;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Meta: lo que echan ahora (si la Guía lo sabe) o el tipo; detrás, «hace N días». Lo que se
+   recorta con «…» es el programa, nunca el «hace…». */
+.tv-root .tv-card-meta {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 19px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.tv-root .tv-card-meta b {
+  flex: none;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+.tv-root .tv-card-now {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+}
+.tv-root .tv-card-ago {
+  flex: none;
+}
+
+/* Enfocada: crece un poco (1.05: el marco sobresale ~10 px, menos que los 12 de aire bajo el
+   título), marco verde y el nombre se enciende. Sin sombras/glow: el marco (outline) y el borde
+   bastan, y no obligan a repintar varias capas en cada pulsación en la GPU de un Fire Stick. */
+.tv-root .tv-card:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  transform: scale(1.05);
+  z-index: 1;
+}
+.tv-root .tv-card:focus .tv-card-thumb {
+  border-color: var(--accent);
+}
+.tv-root .tv-card:focus .tv-card-name {
+  color: var(--text-accent);
+}
+
+/* ── Estados ────────────────────────────────────────────────────────────── */
+.tv-root .tv-state {
+  padding: 60px 0;
+  text-align: center;
+  font-size: 18px;
+  color: var(--text-secondary);
+}
+.tv-root .tv-state p {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+/* ── Reproductor (/tv/watch/[id]) ───────────────────────────────────────── */
+.tv-watch {
+  position: fixed;
+  inset: 0;
+  background: #000;
+}
+.tv-watch-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 20px;
+  color: var(--text-secondary);
+}
+.tv-watch-state p {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+.tv-watch-state b {
+  color: var(--text-primary);
+}
+
+/* La capa de información: banda inferior sobre un degradado, como el "info" de una tele.
+   Se apaga con opacidad + visibility (nada enfocable mientras está oculta). */
+.tv-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  /* El degradado empieza por debajo del mensaje centrado de PlayerStage (spinner / "No hemos
+     podido conectar…", a ~42 % de alto): 70 px de aire arriba y no se pisan. */
+  padding: 70px 48px 26px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.82) 60%, rgba(0, 0, 0, 0) 100%);
+  transition: opacity 180ms var(--ease-standard), visibility 180ms;
+}
+.tv-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.tv-overlay-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.tv-overlay-title {
+  font-size: 26px;
+  font-weight: var(--weight-black);
+  letter-spacing: var(--tracking-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-overlay-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+.tv-overlay-status .tv-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.tv-overlay-status.tone-ok { color: var(--text-accent); }
+.tv-overlay-status.tone-ok .tv-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.tv-overlay-status.tone-warn .tv-dot { background: #e0a93b; }
+.tv-overlay-status.tone-error { color: var(--danger-text); }
+.tv-overlay-status.tone-error .tv-dot { background: var(--danger-text); }
+.tv-overlay-pos {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.tv-overlay-epg {
+  margin: 12px 0 2px;
+  max-width: 620px;
+}
+
+/* Fuentes: píldoras en una fila (data-tv-row="sources") + Reintentar al final. */
+.tv-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 6px 4px;
+}
+.tv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 15px;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out);
+}
+.tv-pill.active {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+  color: var(--text-accent);
+}
+.tv-pill-type {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+.tv-pill.active .tv-pill-type { color: var(--text-accent); opacity: 0.8; }
+/* Lo que vio el comprobador de fuentes la última vez: verde = funcionaba, ámbar = solo por la
+   otra salida (con / sin VPN), gris = sin señal. */
+.tv-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex: 0 0 auto;
+}
+.tv-pill-dot.ok { background: var(--accent); }
+.tv-pill-dot.via { background: #e0a93b; }
+.tv-pill-fails {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e0a93b;
+}
+/* Nota suelta al final de la fila (no enfocable, sin data-tv-item): "Conectando la VPN · Francia…". */
+.tv-pill-note {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-accent);
+}
+.tv-root .tv-pill:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  transform: scale(1.05);
+}
+
+.tv-overlay-hint {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.tv-overlay-hint kbd {
+  display: inline-block;
+  min-width: 20px;
+  margin-right: 2px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border-default);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ── VPN (cabecera de /tv, components/tv/TvVpn.js) ─────────────────────── */
+/* La píldora es el estado; OK despliega debajo la fila de países (.tv-vpn-picker). */
+.tv-root .tv-vpn {
+  height: 34px;
+  padding: 0 14px;
+  gap: 8px;
+  font-size: 15px;
+}
+.tv-root .tv-vpn.err {
+  color: var(--danger-text);
+  border-color: rgba(240, 114, 107, 0.5); /* sin color-mix (WebView viejo de Fire OS) */
+  border-color: color-mix(in srgb, var(--danger-text) 50%, transparent);
+}
+.tv-root .tv-vpn-picker {
+  flex: none;
+  margin: -4px 0 12px;
+}
+.tv-root .tv-vpn-picker .tv-pills {
+  margin-top: 0;
+}

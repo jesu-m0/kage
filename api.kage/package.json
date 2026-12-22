@@ -1,0 +1,16 @@
+{
+  "name": "api.kage",
+  "version": "1.0.0",
+  "description": "Kage backend — live TV (IPTV + Acestream) catalogue, guide and stream proxy",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "undici": "^8.11.2"
+  }
+}

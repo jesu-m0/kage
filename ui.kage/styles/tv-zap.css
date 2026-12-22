@@ -1,0 +1,169 @@
+/* Panel de zapping del reproductor de la tele (components/tv/TvZapPanel.js). Una columna de
+   texto pegada a la izquierda, encima del vídeo y de la capa de info (que nunca se ven a la vez).
+   Sin miniaturas ni blur: en un Fire Stick una lista de texto pinta al instante. Todo bajo
+   .tv-root, como tv-app.css: Next puede servirla global y no debe tocar al móvil.
+
+   Lienzo 960×540. Siete filas de ~54 px + la cabecera caben con el margen de overscan. */
+
+.tv-root .tv-zap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  width: 340px;
+  padding: 28px 18px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.88) 78%, rgba(0, 0, 0, 0) 100%);
+  animation: tv-zap-in 120ms var(--ease-out, ease-out);
+}
+@keyframes tv-zap-in {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: none; }
+}
+
+.tv-root .tv-zap-head {
+  padding: 0 14px 12px;
+}
+.tv-root .tv-zap-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.tv-root .tv-zap-name {
+  font-size: 19px;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-root .tv-zap-pos {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--text-muted);
+}
+.tv-root .tv-zap-hint {
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.tv-root .tv-zap-hint kbd {
+  display: inline-block;
+  min-width: 20px;
+  margin-right: 2px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border-default);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  text-align: center;
+}
+
+.tv-root .tv-zap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tv-root .tv-zap-item {
+  position: relative;
+  overflow: hidden;
+  padding: 8px 14px 9px;
+  border-radius: var(--radius-md, 10px);
+  border: 2px solid transparent;
+}
+/* El resaltado (lo que se abriría): fondo claro + marco verde. Sin sombras ni glow. */
+.tv-root .tv-zap-item.hl {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--accent);
+}
+.tv-root .tv-zap-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tv-root .tv-zap-ch {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-root .tv-zap-item.hl .tv-zap-ch {
+  color: var(--text-primary);
+}
+.tv-root .tv-zap-now {
+  margin-top: 1px;
+  font-size: 15px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-root .tv-zap-item.hl .tv-zap-now {
+  color: var(--text-secondary);
+}
+/* El que está sonando: etiqueta «Viendo» y nombre en verde, distinto del resaltado. */
+.tv-root .tv-zap-item.playing .tv-zap-ch {
+  color: var(--text-accent);
+}
+.tv-root .tv-zap-tag {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-subtle);
+  color: var(--text-accent);
+  font-size: 13px;
+  font-weight: var(--weight-semibold);
+}
+/* «Funciona»: el comprobador vio una fuente de este canal ir hace poco (mismo dato que las tarjetas). */
+.tv-root .tv-zap-ok {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* Zapping puro: una raya fina que se llena en el resaltado mientras corre el tiempo para abrirlo.
+   Sin números. scaleX (no width): se compone en la GPU, sin relayout en el Fire Stick. La duración
+   la pone el componente (ZAP_COMMIT_MS); cada pulsación la reinicia (elemento nuevo). */
+.tv-root .tv-zap-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation-name: tv-zap-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes tv-zap-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* La capa de info, al VOLVER a enseñarse (OK, o al cerrar el panel sin cambiar de canal): la
+   visibilidad cambia de golpe, solo la opacidad se anima. Con la transición de visibility de
+   tv-app.css el primer fotograma sigue en `hidden` y el foco que la página pone en la fuente en
+   juego (rAF) no entra — ← → acababan empezando desde ninguna píldora. Al esconderse se aplica
+   la regla de .tv-overlay de siempre (fundido completo). */
+.tv-root .tv-overlay:not(.hidden) {
+  transition: opacity 180ms var(--ease-standard);
+}
