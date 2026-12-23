@@ -1,22 +1,11 @@
 services:
-  ui:
-    image: ghcr.io/jesu-m0/kage-ui:latest
-    build: ./ui.kage
-    container_name: kage-ui
+  kage:
+    image: ghcr.io/jesu-m0/kage:latest
+    build: .
+    container_name: kage
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-3000}:3000"
-    depends_on:
-      - api
-
-  # Not published: the web proxies /api/* to it.
-  api:
-    image: ghcr.io/jesu-m0/kage-api:latest
-    build: ./api.kage
-    container_name: kage-api
-    restart: unless-stopped
-    environment:
-      NODE_ENV: production
     # Whatever is set there can't be changed in Settings any more; leave it out to use the web.
     env_file:
       - path: .env

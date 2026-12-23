@@ -1,5 +1,7 @@
 # Kage
 
+[![Version](https://img.shields.io/github/v/tag/jesu-m0/kage?label=version)](https://github.com/jesu-m0/kage/tags)
+
 A live TV player for your home server. You bring an M3U playlist and, if you like, a
 TV guide; Kage plays them in the browser, on your phone and on the TV.
 
@@ -57,6 +59,13 @@ On the TV, open `/tv` in its browser.
 Everything Kage knows is in the `kage-data` volume (SQLite). To update:
 `git pull && docker compose pull && docker compose up -d`.
 
+Kage itself is one container, so without the optional extras plain Docker works too:
+
+```bash
+docker run -d --name kage --restart unless-stopped \
+  -p 3000:3000 -v kage-data:/data ghcr.io/jesu-m0/kage
+```
+
 ### What plays
 
 HLS (`.m3u8`) streams your browser can decode, normally H.264 and AAC. Kage doesn't transcode.
@@ -107,7 +116,8 @@ changed in Settings.
   `npm test` runs the tests.
 - `ui.kage/`: Next.js 14 and hls.js. It proxies `/api/*`, so the browser talks to one address.
 
-To build the images yourself: `docker compose up -d --build`.
+Both run in the same container (`start.sh`). To build the image yourself:
+`docker compose up -d --build`.
 
 **Translations.** Texts are written in Spanish inside `t('…')`, and that Spanish text is the key:
 `ui.kage/lib/i18n/en-*.js` maps it to English. The rules are at the top of `ui.kage/lib/i18n.js`,

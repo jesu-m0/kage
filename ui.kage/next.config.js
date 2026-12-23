@@ -9,9 +9,9 @@ const nextConfig = {
   experimental: { proxyTimeout: 120_000 },
 
   // Same-origin API: the browser only ever talks to the web's own address, no CORS. Rewrites are
-  // fixed at build time; the default is the `api` service of docker-compose.yml.
+  // fixed at build time; the default is the API inside the same image.
   async rewrites() {
-    const target = process.env.API_PROXY_TARGET || 'http://api:8080';
+    const target = process.env.API_PROXY_TARGET || 'http://127.0.0.1:8080';
     return [{ source: '/api/:path*', destination: `${target.replace(/\/$/, '')}/:path*` }];
   },
 };

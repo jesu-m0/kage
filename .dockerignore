@@ -1,0 +1,9 @@
+.git
+.github
+docs
+**/node_modules
+**/.next
+**/.env*
+vpn.env
+api.*/data
+ui.*/tools
